@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Device-owner admin for the install gate (InstallGate.java). It asks for no legacy admin policies:
+     everything it does uses device-owner APIs (user restrictions, package suspension). -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies />
+</device-admin>
