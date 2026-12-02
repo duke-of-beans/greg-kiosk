@@ -6,43 +6,38 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.PixelFormat;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
-import android.util.DisplayMetrics;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.WindowManager;
 
 /**
  * ShadeGuardService — blocks the notification shade on kid devices.
  *
- * MECHANISM: 150ms loop sending ACTION_CLOSE_SYSTEM_DIALOGS broadcast.
- * On Android 11 (OxygenOS), this broadcast is still permitted for apps
- * targeting API 28. It was blocked starting in Android 12. This dismisses
- * the notification shade, power menu, and any other system dialog the
- * moment it appears — faster than a toddler can interact with anything.
+ * Uses `cmd statusbar disable-for-setup true` and `cmd statusbar
+ * send-disable-flag` commands — the only approach that actually works
+ * on OxygenOS 11. These are run on service start (which happens at
+ * boot via BootReceiver and on KioskActivity launch).
  *
- * The old overlay approach (TYPE_APPLICATION_OVERLAY at the top of the
- * screen) is kept as a secondary barrier but is not relied upon, because
- * OxygenOS system gestures bypass overlay touch consumption.
+ * REMOVED (2026-10-30):
+ *   - TYPE_APPLICATION_OVERLAY touch-consuming overlay at the top of the screen.
+ *     This blocked taps on in-app back arrows and cast buttons in YouTube/etc.
+ *   - ACTION_CLOSE_SYSTEM_DIALOGS broadcast loop at 50ms. This dismissed the
+ *     Chromecast picker and any other system dialog before the user could
+ *     interact with it.
  *
- * Requires: adb shell appops set com.greg.kiosk SYSTEM_ALERT_WINDOW allow
+ * Both mechanisms were defense-in-depth behind cmd statusbar, but they caused
+ * more harm than they prevented. The statusbar command is the real fix.
+ *
+ * NOTE: The cmd statusbar commands may require shell UID to take effect.
+ * They work when run via ADB but may silently fail from app context.
+ * After a reboot, if the shade reappears, re-run via ADB:
+ *   adb shell cmd statusbar disable-for-setup true
+ *   adb shell cmd statusbar send-disable-flag statusbar-expansion notification-icons system-icons notification-peek
+ *
  * Escape hatch: create /sdcard/kiosk-allow-shade to disable.
  */
 public class ShadeGuardService extends Service {
 
     private static final String CHANNEL_ID = "greg_shade_guard";
     private static final int NOTIFICATION_ID = 2;
-    private static final int GUARD_HEIGHT_DP = 100;
-    private static final int COLLAPSE_INTERVAL_MS = 50;
-
-    private WindowManager windowManager;
-    private View guard;
-    private Handler collapseHandler;
-    private boolean collapseRunning = false;
 
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
@@ -62,63 +57,34 @@ public class ShadeGuardService extends Service {
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .build());
 
-        // Secondary barrier: touch-consuming overlay at the top
-        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        if (windowManager != null) {
-            guard = new View(this);
-            guard.setBackgroundColor(0x00000000);
-            guard.setOnTouchListener(new View.OnTouchListener() {
-                @Override public boolean onTouch(View v, MotionEvent event) { return true; }
-            });
-
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            int heightPx = (int) (GUARD_HEIGHT_DP * dm.density);
-
-            WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, heightPx,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT);
-            params.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
-            params.x = 0;
-            params.y = 0;
-
-            try {
-                windowManager.addView(guard, params);
-                android.util.Log.i("greg-kiosk", "ShadeGuard overlay height=" + heightPx + "px");
-            } catch (Exception e) {
-                android.util.Log.e("greg-kiosk", "ShadeGuard overlay FAILED: " + e);
-                guard = null;
-            }
-        }
-
-        // Primary mechanism: broadcast ACTION_CLOSE_SYSTEM_DIALOGS every 150ms.
-        // On Android 11 this is still permitted. It closes the notification shade,
-        // power menu, and any other system dialog instantly.
-        collapseHandler = new Handler(Looper.getMainLooper());
-        collapseRunning = true;
-        collapseHandler.post(collapseRunnable);
-        android.util.Log.i("greg-kiosk", "ShadeGuard CLOSE_SYSTEM_DIALOGS loop started (" + COLLAPSE_INTERVAL_MS + "ms)");
+        // Apply the statusbar disable commands. These are the ONLY mechanism
+        // that reliably blocks the notification shade on OxygenOS 11.
+        // They may require shell UID — best effort from app context.
+        applyStatusbarLock();
     }
 
-    private final Runnable collapseRunnable = new Runnable() {
-        @Override public void run() {
-            if (!collapseRunning) return;
-            try {
-                sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS));
-            } catch (Exception e) {
-                // Fallback: try shell command
+    private void applyStatusbarLock() {
+        new Thread(new Runnable() {
+            public void run() {
                 try {
-                    Runtime.getRuntime().exec(new String[]{
-                        "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS"
-                    });
-                } catch (Exception e2) { }
+                    exec("cmd", "statusbar", "disable-for-setup", "true");
+                    exec("cmd", "statusbar", "send-disable-flag",
+                         "statusbar-expansion", "notification-icons",
+                         "system-icons", "notification-peek");
+                    android.util.Log.i("greg-kiosk", "ShadeGuard statusbar commands applied");
+                } catch (Exception e) {
+                    android.util.Log.w("greg-kiosk",
+                        "ShadeGuard statusbar commands failed (expected from app context, "
+                        + "re-run via ADB after reboot): " + e);
+                }
             }
-            collapseHandler.postDelayed(this, COLLAPSE_INTERVAL_MS);
-        }
-    };
+
+            private void exec(String... cmd) throws Exception {
+                Process p = Runtime.getRuntime().exec(cmd);
+                p.waitFor();
+            }
+        }).start();
+    }
 
     public static boolean isEnabled(Context ctx) {
         return !new java.io.File("/sdcard/kiosk-allow-shade").exists();
@@ -127,10 +93,5 @@ public class ShadeGuardService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        collapseRunning = false;
-        if (collapseHandler != null) collapseHandler.removeCallbacksAndMessages(null);
-        if (guard != null && windowManager != null) {
-            try { windowManager.removeView(guard); } catch (Exception e) { }
-        }
     }
 }

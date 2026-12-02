@@ -19,6 +19,13 @@ import android.view.WindowManager;
  *
  * Tap  = BACK (dismiss current card / go back in foreground app)
  * Hold = HOME (close foreground app, return to kiosk dashboard)
+ * Drag = move it out of the way (kept on screen).
+ *
+ * 2026-12-01: BACK used `input keyevent 4`, which an app cannot inject (silent no-op),
+ * and both actions only knew the wall's showCard(). Now: in the kiosk, the page's own
+ * window.gregBack()/gregHome() hooks run first (Dwight's phone page: chat -> chat list ->
+ * home). In another app, BACK/HOME are real global actions through
+ * ShadeBlockAccessibilityService when it is enabled.
  *
  * 120px, centered at bottom, always on top. Sized for a 2-year-old.
  */
@@ -90,11 +97,8 @@ public class FloatingHomeService extends Service {
                 @Override public void run() {
                     if (!dragging) {
                         // LONG PRESS = kiosk home
-                        if (KioskActivity.instance != null) KioskActivity.instance.dismissActiveCard();
                         askSentinel("home");
-                        Intent home = new Intent(FloatingHomeService.this, KioskActivity.class);
-                        home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                        startActivity(home);
+                        goKioskHome();
                         dragging = true; // prevent tap on UP
                     }
                 }
@@ -119,20 +123,17 @@ public class FloatingHomeService extends Service {
                         if (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD) {
                             dragging = true;
                             lpHandler.removeCallbacks(longPressRun);
-                            lp.x = origX + (int) dx;
-                            lp.y = origY - (int) dy; // y is inverted for BOTTOM gravity
-                            windowManager.updateViewLayout(v, lp);
+                            lp.x = clampX(origX + (int) dx);
+                            lp.y = clampY(origY - (int) dy); // y is inverted for BOTTOM gravity
+                            try { windowManager.updateViewLayout(v, lp); } catch (Exception e) { }
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
                         lpHandler.removeCallbacks(longPressRun);
                         if (!dragging && (System.currentTimeMillis() - downTime < LONG_PRESS_MS)) {
                             // TAP = back
-                            if (KioskActivity.instance != null) KioskActivity.instance.dismissActiveCard();
                             askSentinel("back");
-                            try {
-                                Runtime.getRuntime().exec(new String[]{"input", "keyevent", "4"});
-                            } catch (Exception e) {}
+                            goBack();
                         }
                         return true;
                 }
@@ -154,10 +155,51 @@ public class FloatingHomeService extends Service {
         android.util.Log.i("greg-kiosk", "FloatingHome active, size=" + BUTTON_SIZE + "px, centered bottom");
     }
 
+    /** Back: the kiosk page's own back when the kiosk is in front, else a real global BACK. */
+    private void goBack() {
+        KioskActivity k = KioskActivity.instance;
+        if (k != null && KioskActivity.isInFront()) {
+            k.pageBack();
+            return;
+        }
+        if (!ShadeBlockAccessibilityService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)) {
+            android.util.Log.w("greg-kiosk", "orb BACK: accessibility service not enabled");
+        }
+    }
+
+    /** Home: bring the kiosk to the front and put its page on its home screen. */
+    private void goKioskHome() {
+        KioskActivity k = KioskActivity.instance;
+        if (k != null && KioskActivity.isInFront()) {
+            k.pageHome();
+            return;
+        }
+        Intent home = new Intent(FloatingHomeService.this, KioskActivity.class);
+        home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        home.putExtra(KioskActivity.EXTRA_PAGE_HOME, true);
+        try {
+            startActivity(home);
+        } catch (Exception e) {
+            ShadeBlockAccessibilityService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+        }
+    }
+
+    private int clampX(int x) {
+        int half = Math.max(0, (getResources().getDisplayMetrics().widthPixels - BUTTON_SIZE) / 2);
+        return Math.max(-half, Math.min(half, x));
+    }
+
+    private int clampY(int y) {
+        int max = Math.max(0, getResources().getDisplayMetrics().heightPixels - BUTTON_SIZE);
+        return Math.max(0, Math.min(max, y));
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (floatingView != null) windowManager.removeView(floatingView);
+        if (floatingView != null) {
+            try { windowManager.removeView(floatingView); } catch (Exception e) { }
+        }
     }
 
     private void askSentinel(final String action) {
