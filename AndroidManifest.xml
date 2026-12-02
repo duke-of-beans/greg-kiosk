@@ -26,11 +26,15 @@
           and re-entry replayed the ROOT activity's launch intent, which is how
           a stale http://127.0.0.1:8080 URL kept resurfacing. singleTask is also
           what makes onNewIntent() the reliable delivery path for `am start -d`.
+          adjustResize (2026-12-01): fullscreen windows never actually resize, but this
+          stops the system panning the whole window up when the keyboard opens, so the
+          page alone moves its chat above the keyboard (KioskActivity.watchKeyboard).
         -->
         <activity
             android:name=".KioskActivity"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
             android:screenOrientation="unspecified"
             android:exported="true">
             <intent-filter>

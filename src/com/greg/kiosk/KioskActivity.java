@@ -72,6 +72,61 @@ public class KioskActivity extends Activity {
     // like it did nothing, and long-pressing "home" left it open once the kiosk resurfaced.
     public static KioskActivity instance;
 
+    public static final String EXTRA_PAGE_HOME = "com.greg.kiosk.PAGE_HOME";
+    private static volatile boolean inFront = false;
+    private int lastKeyboardPx = -1;
+
+    /** True while the kiosk is the resumed, visible activity (the orb acts on the page then). */
+    public static boolean isInFront() { return inFront; }
+
+    // Page hooks (2026-12-01): a page may define window.gregBack() and window.gregHome()
+    // (Dwight's phone page: chat -> chat list -> home). Pages without them keep the old
+    // wall behaviour, showCard(null).
+    private static final String JS_BACK =
+        "(function(){ try { if (typeof window.gregBack === 'function') { window.gregBack(); return; } } catch (e) {}"
+        + " if (typeof showCard === 'function') showCard(null); })();";
+    private static final String JS_HOME =
+        "(function(){ try { if (typeof window.gregHome === 'function') { window.gregHome(); return; } } catch (e) {}"
+        + " if (typeof showCard === 'function') showCard(null); })();";
+
+    public void pageBack() { runPageJs(JS_BACK); }
+    public void pageHome() { runPageJs(JS_HOME); }
+
+    private void runPageJs(final String js) {
+        if (webView == null) return;
+        runOnUiThread(new Runnable() {
+            public void run() { if (webView != null) webView.evaluateJavascript(js, null); }
+        });
+    }
+
+    /**
+     * Keyboard height for the page (2026-12-01). The kiosk is fullscreen/immersive, so
+     * adjustResize never shrinks the WebView and the keyboard covered half of Ask Greg.
+     * The visible display frame still shrinks when the keyboard is up, so measure that
+     * and hand the page the covered height in physical pixels:
+     * window.onGregKeyboard(px), 0 when the keyboard closes.
+     */
+    private void watchKeyboard(final View root) {
+        root.getViewTreeObserver().addOnGlobalLayoutListener(
+            new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    android.graphics.Rect r = new android.graphics.Rect();
+                    root.getWindowVisibleDisplayFrame(r);
+                    int full = root.getRootView().getHeight();
+                    int covered = full - r.bottom;
+                    // Under ~15% of the screen is a nav bar or rounding, not a keyboard.
+                    int px = covered > full * 0.15 ? covered : 0;
+                    if (px == lastKeyboardPx) return;
+                    lastKeyboardPx = px;
+                    if (webView != null) {
+                        webView.evaluateJavascript(
+                            "(function(){ if (typeof window.onGregKeyboard === 'function') window.onGregKeyboard(" + px + "); })();",
+                            null);
+                    }
+                }
+            });
+    }
+
     public void dismissActiveCard() {
         if (webView == null) return;
         runOnUiThread(new Runnable() {
@@ -498,6 +553,7 @@ public class KioskActivity extends Activity {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
 
         setContentView(frame);
+        watchKeyboard(frame);
         resetDimTimer();
 
         WebSettings settings = webView.getSettings();
@@ -595,6 +651,12 @@ public class KioskActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent == null) return;
+
+        if (intent.getBooleanExtra(EXTRA_PAGE_HOME, false) && intent.getData() == null) {
+            // The orb's long-press HOME from another app: back to the page's home screen.
+            pageHome();
+            return;
+        }
 
         if (intent.getData() == null) {
             // A bare HOME/MAIN intent: the home button, or BootReceiver's non-Fire
@@ -846,10 +908,22 @@ public class KioskActivity extends Activity {
         // Single-page dashboard: canGoBack() is always false, so BACK used to do nothing
         // visible at all. Dismiss whatever card is open first; only fall back to real
         // WebView history navigation (never happens in practice here) if nothing was open.
-        dismissActiveCard();
+        pageBack();
         if (webView.canGoBack()) {
             webView.goBack();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        inFront = true;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        inFront = false;
     }
 
     @Override
