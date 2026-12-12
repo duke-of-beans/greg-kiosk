@@ -1,0 +1,8 @@
+{
+  "name": "greg-kiosk-prototypes",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test src/prototypes/chore-actr.test.js"
+  }
+}
