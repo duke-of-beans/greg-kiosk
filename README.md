@@ -29,6 +29,14 @@ D:\Tools\greg-kiosk\build.bat
 
 Produces `build/greg-kiosk.apk` (debug-signed, ~12KB).
 
+## Prototype: ACT-R chore glow
+
+`src/prototypes/chore-actr.js` is a UI-free module that scores chore completion
+histories with ACT-R base-level activation and returns a 0-1 glow plus a
+"needs attention" flag. Try it with `npm test` or
+`node src/prototypes/chore-actr-demo.js`. No kiosk visuals are wired to it yet.
+See `docs/prototypes/README-wo-20261212-652fb052.md`.
+
 ## Architecture
 
 - Target SDK 28 (bypasses Android 11 scoped storage restrictions)

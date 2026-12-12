@@ -1,0 +1,29 @@
+{
+  "ran": true,
+  "result": "Across six sample chore histories the default model flagged the two neglected chores: 'Clean room' (one completion 9 days ago) scored glow 0.325 and 'Water plants' (never done) scored 0.000, both below the 0.35 attention line, while daily 'Make bed' scored 0.924 and twice-done 'Homework' scored 0.920. The same single completion recedes from about 0.92 today to 0.325 after 9 days, so neglect visibly fades the glow. This ran on synthetic histories because the repo has no real chore completion log.",
+  "data": "src/prototypes/chore-actr-demo.js: six hand-built chore histories scored at 2026-12-12T12:00:00Z",
+  "not_run_because": null,
+  "next": [
+    {
+      "task": "Score the real completion history exported from the kids' chore app with scoreChore",
+      "why": "It confirms the 0.35 attention threshold against real neglect patterns instead of hand-built samples.",
+      "obvious": true,
+      "repo": "david/greg-kiosk",
+      "needs_david": "Needs David to export or grant access to the chore app's completion data, which is other people's private data."
+    },
+    {
+      "task": "Make decay, glow scale and attention threshold per-chore settings driven by each chore's target cadence",
+      "why": "A weekly bins chore and a daily bed chore should not fade at the same rate.",
+      "obvious": false,
+      "repo": "david/greg-kiosk",
+      "needs_david": null
+    },
+    {
+      "task": "Render the glow value as orb brightness on the kiosk behind a prototype flag",
+      "why": "It lets David judge the feel on the actual wall display.",
+      "obvious": false,
+      "repo": "david/greg-kiosk",
+      "needs_david": "Needs David's sign-off because it is a visual change to the kiosk."
+    }
+  ]
+}
