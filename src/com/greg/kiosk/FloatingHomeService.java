@@ -207,7 +207,7 @@ public class FloatingHomeService extends Service {
             public void run() {
                 java.net.HttpURLConnection c = null;
                 try {
-                    java.net.URL u = new java.net.URL("https://192.168.2.11:9443/v1/skylight/nav?action=" + action);
+                    java.net.URL u = new java.net.URL(SentinelAddress.base() + "v1/skylight/nav?action=" + action);
                     c = (java.net.HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(1500);
                     c.setReadTimeout(8000);
