@@ -11,7 +11,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 
 public class BootReceiver extends BroadcastReceiver {
-    private static final String FACE_URL = "https://192.168.2.11:9443/";
     private static final long WATCHDOG_INTERVAL_MS = 60000;
     private static final String BUSYBOX = "/system/bin/busybox";
 
