@@ -557,6 +557,10 @@ public class KioskActivity extends Activity {
         resetDimTimer();
 
         WebSettings settings = webView.getSettings();
+        // WebView multiplies page text by the tablet's font-size setting. The wall panels'
+        // pages are drawn to fit the screen at large sizes already, so that broke their
+        // layout (2026-12-27). The phones keep following their own setting.
+        if (DeviceProfile.isLowMemory(this)) settings.setTextZoom(100);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
