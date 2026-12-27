@@ -34,6 +34,23 @@ public class FloatingHomeService extends Service {
     private View floatingView;
     private static final String CHANNEL_ID = "greg_home";
     private static final int BUTTON_SIZE = 120;
+    private static FloatingHomeService running;
+
+    /**
+     * On the wall panels the button is only needed to come back from another app.
+     * Over the wall's own page it covered the section buttons and Greg's captions
+     * (2026-12-27), so it steps aside there. The kids' phones keep it always.
+     */
+    static void refresh() {
+        final FloatingHomeService s = running;
+        if (s == null || s.floatingView == null) return;
+        s.floatingView.post(new Runnable() {
+            public void run() {
+                boolean aside = KioskActivity.isInFront() && DeviceProfile.isLowMemory(s);
+                s.floatingView.setVisibility(aside ? View.GONE : View.VISIBLE);
+            }
+        });
+    }
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -152,6 +169,8 @@ public class FloatingHomeService extends Service {
         params.y = 48;
 
         windowManager.addView(floatingView, params);
+        running = this;
+        refresh();
         android.util.Log.i("greg-kiosk", "FloatingHome active, size=" + BUTTON_SIZE + "px, centered bottom");
     }
 
@@ -197,6 +216,7 @@ public class FloatingHomeService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        running = null;
         if (floatingView != null) {
             try { windowManager.removeView(floatingView); } catch (Exception e) { }
         }

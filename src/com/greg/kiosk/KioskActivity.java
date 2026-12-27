@@ -919,12 +919,14 @@ public class KioskActivity extends Activity {
     protected void onResume() {
         super.onResume();
         inFront = true;
+        FloatingHomeService.refresh();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         inFront = false;
+        FloatingHomeService.refresh();
     }
 
     @Override
