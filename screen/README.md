@@ -8,4 +8,4 @@ Build on G7 with `powershell -File screen\build.ps1`, then `adb install -r scree
 Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregore-private) as `room`.
 
 Fire OS 5 shows its swipe screen after a restart and lets no app remove it, so a restart needs one swipe.
-The wall is already running behind it.
+The wall opens as soon as it is swiped away.
