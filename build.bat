@@ -49,7 +49,12 @@ copy /b "%OUT%\greg-kiosk-unsigned.apk" "%OUT%\greg-kiosk.apk" >nul
 "%BT%\aapt.exe" add "%OUT%\greg-kiosk.apk" classes.dex 2>&1
 
 echo === SIGNING ===
-call "%BT%\apksigner.bat" sign --ks "%USERPROFILE%\.android\debug.keystore" --ks-pass pass:android --key-pass pass:android "%OUT%\greg-kiosk.apk" 2>&1
+REM A device only takes an update signed with the key it was first installed with.
+REM The wall tablets were installed from the old G7 disk, whose debug key is kept in
+REM D:\Tools\greg-kiosk-signing. Without it the build still signs, for fresh installs.
+SET KS=%USERPROFILE%\.android\debug.keystore
+if exist "D:\Tools\greg-kiosk-signing\debug.keystore" SET KS=D:\Tools\greg-kiosk-signing\debug.keystore
+call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-pass pass:android --key-pass pass:android "%OUT%\greg-kiosk.apk" 2>&1
 
 echo === RESULT ===
 dir "%OUT%\greg-kiosk.apk" 2>&1
