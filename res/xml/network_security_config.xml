@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Trust Sentinel's self-signed cert natively (res/raw/sentinel.crt, CN/SAN 192.168.2.11,
-  valid to 2036). Without this every fetch() from the Fire surface to https://192.168.2.11:9443
-  went through the SSL-error path; Chromium 138 retries those POSTs without their body, so
-  face-detect frames arrived empty (Sentinel 502 + broken pipe) and TTS never played —
-  no eye tracking, no voice. With a trusted anchor there is no error path at all.
+  Trust the home CA (res/raw/sentinel.crt, "Greg Home CA", valid to 2036). Sentinel's
+  own certificate is signed by it, so Sentinel can be reissued for a new address
+  without rebuilding this app. The CA key lives on Sentinel in ~/certs/home-ca.
+  A trusted chain matters beyond the padlock: on an SSL-error path Chromium retries
+  POSTs without their body, which is what broke face-detect and TTS in 2026-09.
   Cleartext stays permitted: the Skylight loads http://localhost.
 -->
 <network-security-config>

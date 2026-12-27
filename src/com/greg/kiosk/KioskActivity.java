@@ -611,12 +611,13 @@ public class KioskActivity extends Activity {
 
             @Override
             public void onReceivedSslError(WebView view, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
-                // Accept self-signed cert for Sentinel LAN IP (192.168.2.11).
-                // We control both the cert and the server. This enables HTTPS
-                // for getUserMedia (camera requires secure context) while keeping
-                // face detection on the LAN (11ms vs 200ms proxy chain).
+                // Sentinel's certificate is signed by the home CA this app trusts
+                // (res/raw/sentinel.crt), so a healthy setup never lands here. If
+                // it does, carry on for Sentinel alone: the face needs HTTPS for
+                // the camera, and a blank wall is worse than a LAN-only warning.
                 String url = error.getUrl();
-                if (url != null && url.contains("192.168.2.")) {
+                if (SentinelAddress.owns(url)) {
+                    android.util.Log.w("greg-kiosk", "TLS error on Sentinel, proceeding: " + error);
                     handler.proceed();
                 } else {
                     handler.cancel();

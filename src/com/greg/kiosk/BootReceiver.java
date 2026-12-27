@@ -56,7 +56,7 @@ public class BootReceiver extends BroadcastReceiver {
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP
                 | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             if (isFire()) {
-                launch.setData(android.net.Uri.parse(FACE_URL));
+                launch.setData(android.net.Uri.parse(SentinelAddress.base()));
             }
             context.startActivity(launch);
 
@@ -72,7 +72,7 @@ public class BootReceiver extends BroadcastReceiver {
                                 relaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                     | Intent.FLAG_ACTIVITY_CLEAR_TOP
                                     | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                                relaunch.setData(android.net.Uri.parse(FACE_URL));
+                                relaunch.setData(android.net.Uri.parse(SentinelAddress.base()));
                                 ctx.startActivity(relaunch);
                             } catch (Exception e) { /* best effort */ }
                         }
