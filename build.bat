@@ -2,7 +2,10 @@
 SET SDK=D:\Tools\android-sdk
 SET BT=%SDK%\build-tools\35.0.0
 SET PLATFORM=%SDK%\platforms\android-35\android.jar
-SET JAVAC="C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\javac.exe"
+REM Adoptium renames its folder on every update, and a stale JAVA_HOME breaks
+REM d8 and apksigner too, so take whichever JDK 21 is installed now.
+for /d %%d in ("C:\Program Files\Eclipse Adoptium\jdk-21*") do set "JAVA_HOME=%%d"
+SET JAVAC="%JAVA_HOME%\bin\javac.exe"
 SET SRC=D:\Tools\greg-kiosk
 SET OUT=%SRC%\build
 SET CLS=%OUT%\classes\com\greg\kiosk
