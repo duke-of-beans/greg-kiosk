@@ -2,11 +2,18 @@ package com.greg.screen;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Handler;
+import android.speech.tts.TextToSpeech;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -18,9 +25,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.util.Locale;
 
 /**
  * One full-screen page: the wall, from Sentinel, on a tablet too old for the kiosk app.
@@ -32,6 +41,7 @@ public class ScreenActivity extends Activity {
 
     private final Handler handler = new Handler();
     private WebView web;
+    private TextToSpeech voice;
     private boolean failed;
     private final Runnable load = new Runnable() {
         @Override public void run() { failed = false; web.loadUrl(PAGE); }
@@ -63,6 +73,11 @@ public class ScreenActivity extends Activity {
         load.run();
     }
 
+    // The way back is only needed while something else is on the screen.
+    @Override protected void onResume() { super.onResume(); web.onResume(); WayBack.hide(this); }
+    @Override protected void onStop() { super.onStop(); web.onPause(); if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) WayBack.show(this); }
+    @Override protected void onDestroy() { if (voice != null) voice.shutdown(); super.onDestroy(); }
+
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
@@ -79,6 +94,56 @@ public class ScreenActivity extends Activity {
     }
 
     private final class Bridge {
+        @JavascriptInterface
+        public boolean hasApp(String pkg) { return getPackageManager().getLaunchIntentForPackage(pkg) != null; }
+
+        /** Opens an app here; one that is not here yet opens its page in Amazon's store. */
+        @JavascriptInterface
+        public void launchApp(String pkg) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            open(i != null ? i : new Intent(Intent.ACTION_VIEW, Uri.parse("amzn://apps/android?p=" + pkg)));
+        }
+
+        @JavascriptInterface
+        public void launchUrl(String url) {
+            if (url.startsWith("https://")) open(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        }
+
+        private void open(Intent i) {
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (ActivityNotFoundException e) { android.util.Log.w("greg-screen", "nothing opens " + i); }
+        }
+
+        @JavascriptInterface
+        public String getAppIcon(String pkg) {
+            try {
+                Drawable d = getPackageManager().getApplicationIcon(pkg);
+                Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 96, 96);
+                d.draw(new Canvas(b));
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.PNG, 90, out);
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+
+        /** Only ever in answer to a touch: an animal's name, a story read aloud. */
+        @JavascriptInterface
+        public void speak(final String text) {
+            handler.post(new Runnable() {
+                @Override public void run() {
+                    if (voice != null) { voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wall"); return; }
+                    voice = new TextToSpeech(ScreenActivity.this, new TextToSpeech.OnInitListener() {
+                        @Override public void onInit(int status) {
+                            if (status != TextToSpeech.SUCCESS || voice == null) return;
+                            voice.setLanguage(Locale.US);
+                            voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wall");
+                        }
+                    });
+                }
+            });
+        }
+
         /** 100 is the tablet's own brightness; less dims this screen alone. */
         @JavascriptInterface
         public void screenLight(final int percent) {
