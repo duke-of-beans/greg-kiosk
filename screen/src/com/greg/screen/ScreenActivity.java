@@ -74,7 +74,7 @@ public class ScreenActivity extends Activity {
     }
 
     // The way back is only needed while something else is on the screen.
-    @Override protected void onResume() { super.onResume(); web.onResume(); WayBack.hide(this); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); WayBack.hide(this); web.evaluateJavascript("window.gregHome&&window.gregHome()", null); }
     @Override protected void onStop() { super.onStop(); web.onPause(); if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) WayBack.show(this); }
     @Override protected void onDestroy() { if (voice != null) voice.shutdown(); super.onDestroy(); }
 
