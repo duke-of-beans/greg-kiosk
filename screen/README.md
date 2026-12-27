@@ -1,0 +1,8 @@
+# Greg Screen
+
+A second wall for a tablet too old for the kiosk app (Android 5 and up). It shows one page,
+`https://<Sentinel>:9443/room.html?room`, which is the wall from `greg-skylight-dashboard` copied into
+Sentinel's `greg-surface-dist`. It starts with the tablet, stays awake, and dims when the page asks.
+
+Build on G7 with `powershell -File screen\build.ps1`, then `adb install -r screen\build\screen.apk`.
+Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregore-private) as `room`.
