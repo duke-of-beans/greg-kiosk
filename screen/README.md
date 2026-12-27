@@ -6,3 +6,6 @@ Sentinel's `greg-surface-dist`. It starts with the tablet, stays awake, and dims
 
 Build on G7 with `powershell -File screen\build.ps1`, then `adb install -r screen\build\screen.apk`.
 Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregore-private) as `room`.
+
+Fire OS 5 shows its swipe screen after a restart and lets no app remove it, so a restart needs one swipe.
+The wall is already running behind it.
