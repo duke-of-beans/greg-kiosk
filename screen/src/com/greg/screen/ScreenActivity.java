@@ -2,7 +2,6 @@ package com.greg.screen;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.KeyguardManager;
 import android.net.Uri;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
@@ -33,7 +32,6 @@ public class ScreenActivity extends Activity {
 
     private final Handler handler = new Handler();
     private WebView web;
-    private KeyguardManager.KeyguardLock swipe;
     private boolean failed;
     private final Runnable load = new Runnable() {
         @Override public void run() { failed = false; web.loadUrl(PAGE); }
@@ -47,10 +45,6 @@ public class ScreenActivity extends Activity {
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        // Fire OS keeps its swipe screen over us after a restart whatever the window flags say.
-        // This holds it off while we run; it does nothing to a tablet with a PIN.
-        swipe = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).newKeyguardLock("wall");
-        swipe.disableKeyguard();
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
         setContentView(web);
