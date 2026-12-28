@@ -81,9 +81,9 @@ public class ScreenActivity extends Activity {
         super.onResume();
         web.onResume();
         WayBack.hide(this);
-        web.evaluateJavascript("window.gregHome&&window.gregHome()", null);
-        // Somebody came back: wake the wall. Left alone: leave it resting on its photos.
-        if (!alone) web.evaluateJavascript("['night','frame'].forEach(function(id){var e=document.getElementById(id);if(e&&e.classList.contains('on'))e.click()})", null);
+        // Somebody came back: wake the wall on its home page. Left alone: the page has already put itself to rest
+        // on its photos behind the app, and going home would count as a touch and end that.
+        if (!alone) web.evaluateJavascript("['night','frame'].forEach(function(id){var e=document.getElementById(id);if(e&&e.classList.contains('on'))e.click()});window.gregHome&&window.gregHome()", null);
         alone = false;
     }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); alone = intent.getBooleanExtra(ALONE, false); }
