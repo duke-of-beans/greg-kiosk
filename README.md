@@ -43,3 +43,7 @@ See `docs/prototypes/README-wo-20261212-652fb052.md`.
 - `KioskActivity` loads URL from intent data, or falls back to `/sdcard/dashboard.html`
 - `/sdcard/dashboard.html` contains a meta-refresh redirect to the Vercel URL
 - busybox httpd started as fallback for localhost content serving
+
+## Power
+
+On 2026-12-27 the NUC lost power twice with no shutdown in its log, while it also powered two tablets over USB and ran on an undersized brick. Charge the tablets from the wall. `nuc/small-brick.service` (in `/etc/systemd/system/`) keeps the processor from boosting until the 90 W brick is in; then `sudo systemctl disable --now small-brick`.
