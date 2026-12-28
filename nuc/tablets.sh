@@ -7,8 +7,13 @@ set -u
 KNOWN="${HOME}/tablets.txt"   # serial address model
 touch "$KNOWN"
 
+on_wifi() { adb devices | grep -q "^$1:5555[[:space:]]*device"; }
+
 one_round() {
   adb devices | awk '$2=="device" && $1 !~ /:/ {print $1}' | while read -r serial; do
+    # A tablet that lives on the cable shows up both ways. Switching it again would drop it, so leave it be.
+    ip=$(awk -v s="$serial" '$1==s {print $2}' "$KNOWN")
+    [ -n "$ip" ] && on_wifi "$ip" && continue
     ip=$(adb -s "$serial" shell ip -4 addr show wlan0 </dev/null | tr -d '\r' | awk '/inet /{sub("/.*","",$2); print $2; exit}')
     [ -n "$ip" ] || { echo "$serial has no Wi-Fi yet"; continue; }
     model=$(adb -s "$serial" shell getprop ro.product.model </dev/null | tr -d '\r' | tr ' ' '_')
@@ -17,7 +22,7 @@ one_round() {
     sleep 4
   done
   while read -r serial ip model; do
-    adb devices | grep -q "^$ip:5555[[:space:]]*device" && continue
+    on_wifi "$ip" && continue
     adb disconnect "$ip:5555" >/dev/null 2>&1
     timeout 8 adb connect "$ip:5555" 2>&1 | grep -q '^connected' && echo "$model connected at $ip"
   done < "$KNOWN"
