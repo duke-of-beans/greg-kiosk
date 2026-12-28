@@ -35,7 +35,9 @@ def samples(wav):
         if wide != 2 or w.getnchannels() != 1:
             raise ValueError("16-bit mono only")
     s = np.frombuffer(sound, dtype="<i2").astype(np.float32) / 32768
-    return s if rate == 16000 else np.interp(np.arange(0, len(s), rate / 16000), np.arange(len(s)), s).astype(np.float32)
+    if rate != 16000:
+        s = np.interp(np.arange(0, len(s), rate / 16000), np.arange(len(s)), s).astype(np.float32)
+    return np.pad(s, (8000, 4000))  # a word right at the edge gets lost without a little quiet around it
 
 
 def listen(model, sound):
