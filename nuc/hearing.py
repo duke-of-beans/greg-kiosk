@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """hearing.py: turns what the kitchen says into words, on the NUC, so none of it leaves the house.
 
-POST /v1/hear with a WAV (16-bit mono) answers {"text", "no_speech", "ms"}. A quick model hears everything; only what
-names Greg, sounds like a request, or comes with ?careful=1 is heard again by a better one. Nothing is kept: not the sound, not the
+POST /v1/hear with a WAV (16-bit mono) answers {"text", "no_speech", "ms"}. A quick model hears everything; what
+names Greg or sounds like a request is heard again by a better one. ?quick=1 or ?careful=1 asks for just one of them. Nothing is kept: not the sound, not the
 words, not a log of either. Only Sentinel and this machine may ask (HEARING_ALLOW).
 
 Groq's free plan did this before, 100 times a day; a kitchen uses that up by lunch (2026-12-27).
@@ -45,14 +45,14 @@ def listen(model, sound):
     return " ".join(p.text.strip() for p in parts).strip(), round(max((p.no_speech_prob for p in parts), default=1.0), 3)
 
 
-def words(wav, careful=False):
+def words(wav, careful=False, quick=False):
     began, sound = time.time(), samples(wav)
     with one:
-        text, no_speech = listen(QUICK, sound)
-        if no_speech < 0.6 and (careful or NAME.search(text) or ASK.search(text)):
+        text, no_speech = listen(CAREFUL if careful else QUICK, sound)
+        if no_speech < 0.6 and not careful and not quick and (NAME.search(text) or ASK.search(text)):
             again = listen(CAREFUL, sound)
             # The better ear decides what was said; the quick one's "Greg" still counts if the other dropped it.
-            text, no_speech = again if careful or NAME.search(again[0]) else (text, no_speech)
+            text, no_speech = again if NAME.search(again[0]) or not NAME.search(text) else (text, no_speech)
     return {"text": text, "no_speech": no_speech, "ms": int((time.time() - began) * 1000)}
 
 
@@ -75,7 +75,7 @@ class Hear(http.server.BaseHTTPRequestHandler):
         if self.path.split("?")[0] != "/v1/hear" or not 44 < size <= MAX_BYTES:
             return self.answer(400, {"error": "Send a WAV of up to half a minute."})
         try:
-            self.answer(200, words(self.rfile.read(size), self.path.endswith("careful=1")))
+            self.answer(200, words(self.rfile.read(size), self.path.endswith("careful=1"), self.path.endswith("quick=1")))
         except Exception as e:
             print(f"[hearing] {type(e).__name__}", flush=True)
             self.answer(500, {"error": "That could not be heard."})
