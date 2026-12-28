@@ -2,7 +2,7 @@
 """hearing.py: turns what the kitchen says into words, on the NUC, so none of it leaves the house.
 
 POST /v1/hear with a WAV (16-bit mono) answers {"text", "no_speech", "ms"}. A quick model hears everything; only what
-names Greg, or is asked for with ?careful=1, is heard again by a better one. Nothing is kept: not the sound, not the
+names Greg, sounds like a request, or comes with ?careful=1 is heard again by a better one. Nothing is kept: not the sound, not the
 words, not a log of either. Only Sentinel and this machine may ask (HEARING_ALLOW).
 
 Groq's free plan did this before, 100 times a day; a kitchen uses that up by lunch (2026-12-27).
@@ -25,6 +25,8 @@ MAX_BYTES = 32000 * 31  # half a minute
 QUICK, CAREFUL = (WhisperModel(m, device="cpu", compute_type="int8", cpu_threads=4) for m in ("base.en", "small.en"))
 NAME = re.compile(r"\b(?:gre+gg?|greig|craig)\b", re.I)
 one = threading.Lock()  # two at once are both slower than one after the other
+# The quick one sometimes drops a "Greg" off the front, so whatever starts like a request is worth a second listen.
+ASK = re.compile(r"^\W*(?:what|who|when|where|why|how|which|is|are|do|does|did|can|could|will|would|set|start|stop|cancel|turn|play|pause|show|open|add|put|remind|tell|print|find|call|we're|we are)\b", re.I)
 
 
 def samples(wav):
@@ -45,7 +47,7 @@ def words(wav, careful=False):
     began, sound = time.time(), samples(wav)
     with one:
         text, no_speech = listen(QUICK, sound)
-        if no_speech < 0.6 and (careful or NAME.search(text)):
+        if no_speech < 0.6 and (careful or NAME.search(text) or ASK.search(text)):
             again = listen(CAREFUL, sound)
             # The better ear decides what was said; the quick one's "Greg" still counts if the other dropped it.
             text, no_speech = again if careful or NAME.search(again[0]) else (text, no_speech)
