@@ -11,3 +11,7 @@ The Skylight keeps its own setting and is listed by hand.
 server listens on the NUC only (127.0.0.1:5580). Pairings live in `~/home-hub/matter`; losing that folder means pairing again.
 Linked 2026-12-27: the hall thermostat (Resideo Elite PRO S1200, node 1). Over Matter it shares temperature, setpoints and mode, and not
 its humidity, air quality or presence radar.
+
+## Hearing
+
+`hearing.py` (service `greg-hearing.service`, port 8010) turns what the kitchen's microphone picks up into words, here, so none of it leaves the house. Sentinel's wall server (`/v1/hear`) is the only one that asks. If the NUC is off, that server falls back to Groq, which allows 100 clips a day per model.

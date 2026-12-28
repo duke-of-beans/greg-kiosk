@@ -1,0 +1,18 @@
+# Greg's hearing for the kitchen (hearing.py). Install:
+#   mkdir -p ~/hearing && cd ~/hearing && python3 -m venv venv && venv/bin/pip install faster-whisper
+#   cp hearing.py ~/hearing/ && sudo cp greg-hearing.service /etc/systemd/system/ && sudo systemctl enable --now greg-hearing
+[Unit]
+Description=Greg's hearing: speech to words, on this machine only
+After=network-online.target
+
+[Service]
+User=dwasnwk
+WorkingDirectory=/home/dwasnwk/hearing
+ExecStart=/home/dwasnwk/hearing/venv/bin/python /home/dwasnwk/hearing/hearing.py
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+Restart=always
+RestartSec=5
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
