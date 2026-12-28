@@ -37,12 +37,14 @@ import java.util.Locale;
  */
 public class ScreenActivity extends Activity {
     static final String PAGE = "https://192.168.1.207:9443/room.html?room";
+    static final String ALONE = "alone";
     private static final long RETRY_MS = 15000;
 
     private final Handler handler = new Handler();
     private WebView web;
     private TextToSpeech voice;
     private boolean failed;
+    private boolean alone;
     private final Runnable load = new Runnable() {
         @Override public void run() { failed = false; web.loadUrl(PAGE); }
     };
@@ -74,7 +76,17 @@ public class ScreenActivity extends Activity {
     }
 
     // The way back is only needed while something else is on the screen.
-    @Override protected void onResume() { super.onResume(); web.onResume(); WayBack.hide(this); web.evaluateJavascript("window.gregHome&&window.gregHome()", null); }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        WayBack.hide(this);
+        web.evaluateJavascript("window.gregHome&&window.gregHome()", null);
+        // Somebody came back: wake the wall. Left alone: leave it resting on its photos.
+        if (!alone) web.evaluateJavascript("['night','frame'].forEach(function(id){var e=document.getElementById(id);if(e&&e.classList.contains('on'))e.click()})", null);
+        alone = false;
+    }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); alone = intent.getBooleanExtra(ALONE, false); }
     @Override protected void onStop() { super.onStop(); web.onPause(); if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) WayBack.show(this); }
     @Override protected void onDestroy() { if (voice != null) voice.shutdown(); super.onDestroy(); }
 

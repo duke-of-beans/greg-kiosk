@@ -8,16 +8,37 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.media.AudioManager;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
-/** The round button that brings the wall back from another app. Drag it out of the way; tap to return. */
+/**
+ * The way back to the wall from another app: a round button (drag it aside; tap to return), and the same rest the
+ * wall itself takes. An app nobody touches for three minutes gives the screen back, unless it is playing something.
+ */
 public class WayBack extends Service {
     private WindowManager windows;
     private View button;
+    private static final long ALONE_MS = 180000, LOOK_MS = 5000;
+    private final Handler handler = new Handler();
+    private long touched;
+    private final Runnable look = new Runnable() {
+        @Override public void run() {
+            long now = SystemClock.elapsedRealtime();
+            if (((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive()) touched = now;
+            if (now - touched >= ALONE_MS) back(true); else handler.postDelayed(this, LOOK_MS);
+        }
+    };
+
+    private void back(boolean alone) {
+        startActivity(new Intent(this, ScreenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(ScreenActivity.ALONE, alone));
+    }
 
     static void show(Context c) { c.startService(new Intent(c, WayBack.class)); }
     static void hide(Context c) { c.stopService(new Intent(c, WayBack.class)); }
@@ -34,17 +55,22 @@ public class WayBack extends Service {
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
         final int size = 84;
         final WindowManager.LayoutParams at = new WindowManager.LayoutParams(size, size, WindowManager.LayoutParams.TYPE_PHONE,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
-        at.gravity = Gravity.TOP | Gravity.END;
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        // Low on the right: clear of the status bar and of the toolbars apps keep along the top.
+        at.gravity = Gravity.BOTTOM | Gravity.END;
         at.x = 18;
-        at.y = 18;
+        at.y = 110;
         button = new Button(this, at);
         button.setContentDescription("Back to the wall");
         windows.addView(button, at);
+        touched = SystemClock.elapsedRealtime();
+        handler.postDelayed(look, LOOK_MS);
     }
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(look);
         if (button != null) windows.removeView(button);
         super.onDestroy();
     }
@@ -78,6 +104,7 @@ public class WayBack extends Service {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            touched = SystemClock.elapsedRealtime(); // touches outside the button are reported here too
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getRawX(); downY = e.getRawY(); fromX = at.x; fromY = at.y; dragged = false;
@@ -89,7 +116,7 @@ public class WayBack extends Service {
                     android.graphics.Point screen = new android.graphics.Point();
                     windows.getDefaultDisplay().getRealSize(screen);
                     at.x = Math.max(0, Math.min(screen.x - getWidth(), fromX - (int) dx));
-                    at.y = Math.max(0, Math.min(screen.y - getHeight(), fromY + (int) dy));
+                    at.y = Math.max(0, Math.min(screen.y - getHeight(), fromY - (int) dy));
                     windows.updateViewLayout(this, at);
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -103,7 +130,7 @@ public class WayBack extends Service {
         @Override
         public boolean performClick() {
             super.performClick();
-            startActivity(new Intent(WayBack.this, ScreenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            back(false);
             return true;
         }
     }
