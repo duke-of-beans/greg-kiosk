@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the wall tablets reachable over Wi-Fi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dwasnwk
+ExecStart=/bin/bash /home/dwasnwk/tablets.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
