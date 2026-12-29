@@ -46,7 +46,7 @@ public class ScreenActivity extends Activity {
     private boolean failed;
     private boolean alone;
     private final Runnable load = new Runnable() {
-        @Override public void run() { failed = false; web.loadUrl(PAGE); }
+        @Override public void run() { failed = false; web.loadUrl(page()); }
     };
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -72,7 +72,21 @@ public class ScreenActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(true); // reachable only by a computer this tablet has been told to trust
         web.addJavascriptInterface(new Bridge(), "Greg");
         web.setWebViewClient(new Client());
+        take(getIntent());
         load.run();
+    }
+
+    /** Whose room this is, told once over ADB: am start -n com.greg.screen/.ScreenActivity --es room dads_room */
+    private boolean take(Intent intent) {
+        String room = intent.getStringExtra("room");
+        if (room == null || !room.matches("[a-z_]{1,24}")) return false;
+        getSharedPreferences("wall", MODE_PRIVATE).edit().putString("room", room).apply();
+        return true;
+    }
+
+    private String page() {
+        String room = getSharedPreferences("wall", MODE_PRIVATE).getString("room", "");
+        return room.isEmpty() ? PAGE : PAGE + "=" + room;
     }
 
     // The way back is only needed while something else is on the screen.
@@ -86,7 +100,7 @@ public class ScreenActivity extends Activity {
         if (!alone) web.evaluateJavascript("['night','frame'].forEach(function(id){var e=document.getElementById(id);if(e&&e.classList.contains('on'))e.click()});window.gregHome&&window.gregHome()", null);
         alone = false;
     }
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); alone = intent.getBooleanExtra(ALONE, false); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); alone = intent.getBooleanExtra(ALONE, false); if (take(intent)) load.run(); }
     @Override protected void onStop() { super.onStop(); web.onPause(); if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) WayBack.show(this); }
     @Override protected void onDestroy() { if (voice != null) voice.shutdown(); super.onDestroy(); }
 
