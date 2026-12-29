@@ -10,3 +10,10 @@ Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregor
 
 Fire OS 5 shows its swipe screen after a restart and lets no app remove it, so a restart needs one swipe.
 The wall opens as soon as it is swiped away.
+
+## Photo frames that run Frameo (onn 10-inch, model 100096733, Android 11)
+
+They are Android tablets underneath. On the frame: Settings, About, Beta Program on, ADB Access off and on; Wi-Fi joined; its micro-USB port to
+G7, and Always allow on the frame. Then install the app, allow it to draw over others (`appops set com.greg.screen SYSTEM_ALERT_WINDOW allow`),
+set it as home (`cmd package set-home-activity com.greg.screen/.ScreenActivity`), and turn Frameo and the frame's own update apps off.
+The frame's address goes in `surface/wall_devices.py` as `frame`. For a room other than David's, start it once with `--es room <area>`.
