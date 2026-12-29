@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $sdk = 'D:\Tools\android-sdk'; $bt = "$sdk\build-tools\35.0.0"; $jar = "$sdk\platforms\android-35\android.jar"
 $env:JAVA_HOME = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Filter 'jdk-21*' | Select-Object -First 1).FullName
 $here = $PSScriptRoot; $out = Join-Path $here 'build'
+Remove-Item "$out\screen.apk*", "$out\classes" -Recurse -Force -ErrorAction SilentlyContinue # aapt2 will not write over a signed one
 New-Item -ItemType Directory -Force "$out\gen", "$out\classes" | Out-Null
 function Must($what) { if ($LASTEXITCODE) { throw "$what failed" } }
 & "$bt\aapt2.exe" compile --dir "$here\res" -o "$out\res.zip"; Must 'aapt2 compile'
