@@ -1,0 +1,29 @@
+{
+  "ran": false,
+  "result": null,
+  "data": "Design note only; no code or data was run.",
+  "not_run_because": "The task asked for a text-only design note (inputs, substitution table format, outputs), so there was nothing to execute.",
+  "next": [
+    {
+      "task": "Write data/lego/substitutions.json (about 30 rules) and data/lego/builds.json (about 10 builds) in the format from the design note.",
+      "why": "The table and builds are the content that decides whether the idea is useful.",
+      "obvious": true,
+      "repo": "duke-of-beans/greg",
+      "needs_david": null
+    },
+    {
+      "task": "Implement the pure matcher function (inventory in, ranked builds out) with unit tests, in its own file.",
+      "why": "It is testable with no audio and proves the substitution logic.",
+      "obvious": true,
+      "repo": "duke-of-beans/greg",
+      "needs_david": null
+    },
+    {
+      "task": "Add the transcript parser and wire it as a Greg voice intent behind the LEGO_BUILD_ENABLED flag.",
+      "why": "This puts it on the kiosk voice path without a standalone app.",
+      "obvious": false,
+      "repo": "duke-of-beans/greg",
+      "needs_david": "Involves a child's voice transcripts, so David should approve what is stored before it ships."
+    }
+  ]
+}
