@@ -1,14 +1,14 @@
-# The house hub on the NUC (~/home-hub). Matter devices talk to this machine directly, with no cloud.
+# The house hub on Sentinel (~/home-hub/compose.yaml), moved off the NUC 2026-12-29. Matter devices talk to this machine directly, with no cloud.
 services:
   matter:
     image: ghcr.io/matter-js/matterjs-server:stable
     container_name: matter
     restart: unless-stopped
-    network_mode: host   # Matter finds devices by multicast on the house Wi-Fi
+    network_mode: host   # Matter finds devices by multicast on the house network
     user: "1000:1000"
     volumes:
       - ./matter:/data
-    command: ["--storage-path","/data","--listen-address","127.0.0.1","--primary-interface","wlp0s20f3"]
+    command: ["--storage-path","/data","--listen-address","127.0.0.1","--primary-interface","eno1"]
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:stable
     container_name: homeassistant

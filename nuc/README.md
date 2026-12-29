@@ -7,10 +7,8 @@ The Skylight keeps its own setting and is listed by hand.
 
 # The house hub
 
-`compose.yaml` lives in `~/home-hub` on the NUC: `docker compose up -d`. Home Assistant is at http://192.168.1.121:8123, the Matter
-server listens on the NUC only (127.0.0.1:5580). Pairings live in `~/home-hub/matter`; losing that folder means pairing again.
-Linked 2026-12-27: the hall thermostat (Resideo Elite PRO S1200, node 1). Over Matter it shares temperature, setpoints and mode, and not
-its humidity, air quality or presence radar.
+Runs on Sentinel, not here, since 2026-12-29, so the thermostat and TVs work with the NUC off. See `sentinel/README.md`. The NUC's old
+copy (`~/home-hub`) is stopped with restart off. Never start it while Sentinel's runs: both hold the same Matter identity.
 
 ## Hearing
 
