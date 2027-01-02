@@ -862,9 +862,11 @@ public class KioskActivity extends Activity {
         String url = resolveRemoteUrl();
 
         if (url != null) {
-            // Force cache bust with timestamp; strip any existing query params.
-            String cleanUrl = url.contains("?") ? url.substring(0, url.indexOf("?")) : url;
-            webView.loadUrl(cleanUrl + "?t=" + System.currentTimeMillis());
+            // Force cache bust with a timestamp, keeping the page's own query: the bedroom wall is
+            // room.html?room, and dropping "?room" turned it into the kitchen wall (2027-01-01).
+            String clean = url.replaceAll("[?&]t=\\d+", "");
+            if (clean.endsWith("?") || clean.endsWith("&")) clean = clean.substring(0, clean.length() - 1);
+            webView.loadUrl(clean + (clean.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis());
             return;
         }
 
