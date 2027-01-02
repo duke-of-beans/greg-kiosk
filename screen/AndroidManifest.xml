@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A second wall for an old tablet (Android 5 and up). Shows one page and nothing else. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.greg.screen" android:versionCode="5" android:versionName="1.4">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.greg.screen" android:versionCode="6" android:versionName="1.5">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Lilly's mode reads her page from /sdcard/lilly (Android 5 grants this at install). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application android:label="Greg Screen" android:allowBackup="false" android:theme="@style/Screen">
         <activity android:name=".ScreenActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard"
