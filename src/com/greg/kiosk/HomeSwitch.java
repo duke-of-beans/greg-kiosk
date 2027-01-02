@@ -32,7 +32,8 @@ final class HomeSwitch {
     /** The tablet's own launcher: the first home screen that is not this app. */
     static ComponentName launcher(Context c) {
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-        List<ResolveInfo> all = c.getPackageManager().queryIntentActivities(home, 0);
+        // Hidden in the wall's mode, so look among hidden apps too.
+        List<ResolveInfo> all = c.getPackageManager().queryIntentActivities(home, android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES);
         for (ResolveInfo r : all) {
             String pkg = r.activityInfo.packageName;
             if (!pkg.equals(c.getPackageName()) && !pkg.equals("com.android.settings") && !pkg.contains("fallbackhome"))
@@ -51,10 +52,15 @@ final class HomeSwitch {
         for (String r : new String[]{UserManager.DISALLOW_FACTORY_RESET, UserManager.DISALLOW_ADD_USER, UserManager.DISALLOW_SAFE_BOOT}) {
             try { dpm.addUserRestriction(admin, r); } catch (Exception e) { /* best effort */ }
         }
-        // The kiosk stays the tablet's Home app either way (a persistent preferred activity pointing back at the
-        // admin's own app was silently dropped on Android 11, and the launcher kept the Home key). In Dwight's mode
-        // the kiosk just passes every Home press on to his launcher (KioskActivity.forwardHome).
+        // Android 11 on the Samsung let Launcher3 keep the Home key once it had been used (a persistent preferred
+        // activity back to the admin's own app was silently dropped), so the launcher is hidden in the wall's mode:
+        // then the kiosk is the only Home there is. In Dwight's mode it is shown again, and the kiosk also passes
+        // any Home press it gets on to it.
         try { dpm.clearPackagePersistentPreferredActivities(admin, c.getPackageName()); } catch (Exception e) { }
+        if (launcher != null) {
+            try { dpm.setApplicationHidden(admin, launcher.getPackageName(), !dwight); }
+            catch (Exception e) { android.util.Log.w("greg-kiosk", "could not " + (dwight ? "show" : "hide") + " the launcher: " + e); }
+        }
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mode", dwight ? "dwight" : "wall").apply();
         android.util.Log.i("greg-kiosk", "home is now " + (dwight ? "dwight (" + launcher.flattenToShortString() + ")" : "wall"));
         if (dwight) openLauncher(c);
