@@ -486,10 +486,13 @@ public class KioskActivity extends Activity {
         return sb.toString();
     }
 
-    /** Greg's icon tapped on Dwight's launcher: the wall takes the Home key back. */
+    private boolean passingHome;
+
+    /** In Dwight's mode: Home goes on to his launcher; Greg's icon tapped there brings the wall back. */
     private void backToWallFromLauncher(Intent intent) {
-        if (intent != null && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && "dwight".equals(HomeSwitch.mode(this)))
-            HomeSwitch.set(this, "wall");
+        if (intent == null || !"dwight".equals(HomeSwitch.mode(this))) return;
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) { passingHome = true; HomeSwitch.openLauncher(this); }
+        else if (intent.hasCategory(Intent.CATEGORY_LAUNCHER)) HomeSwitch.set(this, "wall");
     }
 
     @Override
@@ -944,9 +947,12 @@ public class KioskActivity extends Activity {
     protected void onResume() {
         super.onResume();
         inFront = true;
-        // In Dwight's mode Home goes to his launcher, so the wall only comes to the front when someone opens
-        // Greg's icon there (Android brings the task forward without a new intent): that means "back to the wall".
-        if ("dwight".equals(HomeSwitch.mode(this))) HomeSwitch.set(this, "wall");
+        // In Dwight's mode a Home press lands here first and is passed straight on (forwardHome). Reaching the front
+        // any other way means Greg's icon was opened on his launcher (Android brings the task forward without a new
+        // intent): that means "back to the wall".
+        if ("dwight".equals(HomeSwitch.mode(this))) {
+            if (passingHome) passingHome = false; else HomeSwitch.set(this, "wall");
+        }
         FloatingHomeService.refresh();
     }
 
