@@ -944,6 +944,9 @@ public class KioskActivity extends Activity {
     protected void onResume() {
         super.onResume();
         inFront = true;
+        // In Dwight's mode Home goes to his launcher, so the wall only comes to the front when someone opens
+        // Greg's icon there (Android brings the task forward without a new intent): that means "back to the wall".
+        if ("dwight".equals(HomeSwitch.mode(this))) HomeSwitch.set(this, "wall");
         FloatingHomeService.refresh();
     }
 
