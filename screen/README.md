@@ -8,6 +8,10 @@ this tablet (or their Amazon Appstore page, when it does not have them), and a r
 Build on G7 with `powershell -File screen\build.ps1`, then `adb install -r screen\build\screen.apk`.
 Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregore-private) as `room`.
 
+Lilly's play tablet (2027-01-01): start it once with `--es room lilly`. It then shows `/sdcard/lilly/index.html` from the tablet
+itself (greg-skylight-dashboard `lilly-tablet.html`, built with the family photos and pushed over ADB), works with no Wi-Fi,
+and the grown-up PIN (hold "Lilly" for 3 seconds) opens the tablet's settings.
+
 Fire OS 5 shows its swipe screen after a restart and lets no app remove it, so a restart needs one swipe.
 The wall opens as soon as it is swiped away.
 
