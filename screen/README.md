@@ -10,7 +10,9 @@ Sentinel answers it only when the tablet is in `surface/wall_devices.py` (Gregor
 
 Lilly's play tablet (2027-01-01): start it once with `--es room lilly`. It then shows `/sdcard/lilly/index.html` from the tablet
 itself (greg-skylight-dashboard `lilly-tablet.html`, built with the family photos and pushed over ADB), works with no Wi-Fi,
-and the grown-up PIN (hold "Lilly" for 3 seconds) opens the tablet's settings.
+and the grown-up PIN (hold "Lilly" for 3 seconds) opens the tablet's settings for ten minutes. Its screen sleeps on battery.
+Turn on the guard once: `settings put secure enabled_accessibility_services com.greg.screen/com.greg.screen.LillyGuard` and
+`settings put secure accessibility_enabled 1`. It blocks the pull-down menu and puts her page back over Settings or Amazon's home.
 
 Fire OS 5 shows its swipe screen after a restart and lets no app remove it, so a restart needs one swipe.
 The wall opens as soon as it is swiped away.
