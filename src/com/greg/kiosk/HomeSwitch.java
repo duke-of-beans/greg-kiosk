@@ -29,6 +29,28 @@ final class HomeSwitch {
 
     static String mode(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("mode", "wall"); }
 
+    /**
+     * Whether the wall is what should be on the screen. Kept on disk: this tablet runs out of memory now and then, Android
+     * kills the wall, and whatever was left open under it shows instead (David 2027-01-02: "auto loads google play store").
+     * A pause because the screen went dark is not somebody leaving.
+     */
+    static void front(Context c, boolean now) {
+        if (!owner(c) || !now && !((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive()) return;
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("front", now).apply();
+    }
+
+    /** From KioskApp: this process just started. If it died with the wall up, the wall comes back over what it uncovered. */
+    static void comeBack(final Context c) {
+        if (!owner(c) || !"wall".equals(mode(c)) || !c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("front", false)) return;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() {
+                if (KioskActivity.instance != null) return; // Android brought it back itself
+                android.util.Log.i("greg-kiosk", "the wall was shut down for memory; bringing it back");
+                c.startActivity(new Intent(c, KioskActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            }
+        }, 1500);
+    }
+
     /** The tablet's own launcher: the first home screen that is not this app. */
     static ComponentName launcher(Context c) {
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);

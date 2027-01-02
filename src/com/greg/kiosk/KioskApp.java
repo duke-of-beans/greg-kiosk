@@ -14,6 +14,7 @@ public class KioskApp extends Application {
         String proc = Application.getProcessName();
         if (proc == null || proc.equals(getPackageName())) {
             InstallGate.start(this);
+            HomeSwitch.comeBack(this);
         }
     }
 }
