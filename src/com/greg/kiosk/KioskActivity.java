@@ -947,6 +947,7 @@ public class KioskActivity extends Activity {
     protected void onResume() {
         super.onResume();
         inFront = true;
+        HomeSwitch.front(this, true);
         // In Dwight's mode a Home press lands here first and is passed straight on (forwardHome). Reaching the front
         // any other way means Greg's icon was opened on his launcher (Android brings the task forward without a new
         // intent): that means "back to the wall".
@@ -960,6 +961,7 @@ public class KioskActivity extends Activity {
     protected void onPause() {
         super.onPause();
         inFront = false;
+        HomeSwitch.front(this, false);
         FloatingHomeService.refresh();
     }
 
