@@ -38,6 +38,11 @@ import java.util.Locale;
 public class ScreenActivity extends Activity {
     static final String PAGE = "https://192.168.1.207:9443/room.html?room";
     static final String ALONE = "alone";
+    /** Lilly's play tablet: her page lives on the tablet itself (pushed over ADB), so it plays with no Wi-Fi. */
+    static final String LOCAL_ROOM = "lilly";
+    static final String LOCAL_PAGE = "file:///sdcard/lilly/index.html";
+    /** Same grown-up PIN as the kiosk app on the kids' phones. */
+    private static final String GROWN_UP_PIN = "4281";
     private static final long RETRY_MS = 15000;
 
     private final Handler handler = new Handler();
@@ -46,7 +51,7 @@ public class ScreenActivity extends Activity {
     private boolean failed;
     private boolean alone;
     private final Runnable load = new Runnable() {
-        @Override public void run() { failed = false; web.loadUrl(page()); }
+        @Override public void run() { failed = false; web.getSettings().setAllowFileAccess(local()); web.loadUrl(page()); }
     };
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -84,8 +89,12 @@ public class ScreenActivity extends Activity {
         return true;
     }
 
+    private String room() { return getSharedPreferences("wall", MODE_PRIVATE).getString("room", ""); }
+    private boolean local() { return LOCAL_ROOM.equals(room()); }
+
     private String page() {
-        String room = getSharedPreferences("wall", MODE_PRIVATE).getString("room", "");
+        if (local()) return LOCAL_PAGE;
+        String room = room();
         return room.isEmpty() ? PAGE : PAGE + "=" + room;
     }
 
@@ -120,6 +129,14 @@ public class ScreenActivity extends Activity {
     }
 
     private final class Bridge {
+        /** The grown-up way out of Lilly's page: the right PIN opens the tablet's settings; the round button comes back. */
+        @JavascriptInterface
+        public boolean adminExit(String pin) {
+            if (!GROWN_UP_PIN.equals(pin)) return false;
+            open(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            return true;
+        }
+
         @JavascriptInterface
         public boolean hasApp(String pkg) { return getPackageManager().getLaunchIntentForPackage(pkg) != null; }
 
@@ -188,6 +205,7 @@ public class ScreenActivity extends Activity {
     private final class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            if (local()) return !url.startsWith("file:///sdcard/lilly/"); // nothing leads off her page
             return !url.startsWith("https://" + Uri.parse(PAGE).getAuthority() + "/"); // nothing leads off the wall
         }
 
