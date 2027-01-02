@@ -62,6 +62,7 @@ public class ScreenActivity extends Activity {
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        registerReceiver(power, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
         setContentView(web);
@@ -89,6 +90,15 @@ public class ScreenActivity extends Activity {
         return true;
     }
 
+    /** Lilly carries her tablet around: on battery her screen sleeps like any tablet; the wall always stays awake. */
+    private final android.content.BroadcastReceiver power = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            boolean plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            if (!local() || plugged) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    };
+
     private String room() { return getSharedPreferences("wall", MODE_PRIVATE).getString("room", ""); }
     private boolean local() { return LOCAL_ROOM.equals(room()); }
 
@@ -111,7 +121,7 @@ public class ScreenActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); alone = intent.getBooleanExtra(ALONE, false); if (take(intent)) load.run(); }
     @Override protected void onStop() { super.onStop(); web.onPause(); if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) WayBack.show(this); }
-    @Override protected void onDestroy() { if (voice != null) voice.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { try { unregisterReceiver(power); } catch (Exception e) { } if (voice != null) voice.shutdown(); super.onDestroy(); }
 
     @Override
     public void onWindowFocusChanged(boolean focus) {
@@ -133,6 +143,7 @@ public class ScreenActivity extends Activity {
         @JavascriptInterface
         public boolean adminExit(String pin) {
             if (!GROWN_UP_PIN.equals(pin)) return false;
+            LillyGuard.unlock(ScreenActivity.this); // ten minutes for the grown-up
             open(new Intent(android.provider.Settings.ACTION_SETTINGS));
             return true;
         }
