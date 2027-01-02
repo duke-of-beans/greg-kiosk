@@ -4,7 +4,6 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ResolveInfo;
 import android.os.UserManager;
 
@@ -13,7 +12,7 @@ import java.util.List;
 /**
  * One tablet, two homes (the bedroom Samsung, David 2027-01-01): Greg's wall, or Dwight's own tablet, which is the
  * tablet's normal launcher with his apps, like his DMOAO. Only works while greg-kiosk is the device owner.
- *   dwight: the Home key goes to the tablet's own launcher until someone taps Greg's icon there.
+ *   dwight: every Home press is passed on to the tablet's own launcher until someone taps Greg's icon there.
  *   wall:   the Home key comes back to the wall.
  * While greg-kiosk owns the tablet he cannot reset it, add users, boot to safe mode or install downloaded files
  * (InstallGate handles Play installs: each new app waits for David's yes).
@@ -44,24 +43,28 @@ final class HomeSwitch {
 
     static boolean set(Context c, String who) {
         if (!owner(c)) return false;
+        boolean dwight = "dwight".equals(who);
+        ComponentName launcher = launcher(c);
+        if (dwight && launcher == null) return false;
         DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
         ComponentName admin = new ComponentName(c, KioskAdminReceiver.class);
-        ComponentName target = "dwight".equals(who) ? launcher(c) : new ComponentName(c, KioskActivity.class);
-        if (target == null) return false;
         for (String r : new String[]{UserManager.DISALLOW_FACTORY_RESET, UserManager.DISALLOW_ADD_USER, UserManager.DISALLOW_SAFE_BOOT}) {
             try { dpm.addUserRestriction(admin, r); } catch (Exception e) { /* best effort */ }
         }
-        IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
-        f.addCategory(Intent.CATEGORY_HOME);
-        f.addCategory(Intent.CATEGORY_DEFAULT);
-        dpm.clearPackagePersistentPreferredActivities(admin, c.getPackageName());
-        dpm.addPersistentPreferredActivity(admin, f, target);
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mode", "dwight".equals(who) ? "dwight" : "wall").apply();
-        android.util.Log.i("greg-kiosk", "home is now " + who + " (" + target.flattenToShortString() + ")");
-        if ("dwight".equals(who)) {
-            c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(target)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
+        // The kiosk stays the tablet's Home app either way (a persistent preferred activity pointing back at the
+        // admin's own app was silently dropped on Android 11, and the launcher kept the Home key). In Dwight's mode
+        // the kiosk just passes every Home press on to his launcher (KioskActivity.forwardHome).
+        try { dpm.clearPackagePersistentPreferredActivities(admin, c.getPackageName()); } catch (Exception e) { }
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mode", dwight ? "dwight" : "wall").apply();
+        android.util.Log.i("greg-kiosk", "home is now " + (dwight ? "dwight (" + launcher.flattenToShortString() + ")" : "wall"));
+        if (dwight) openLauncher(c);
         return true;
+    }
+
+    static void openLauncher(Context c) {
+        ComponentName l = launcher(c);
+        if (l == null) return;
+        c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(l)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
     }
 }
