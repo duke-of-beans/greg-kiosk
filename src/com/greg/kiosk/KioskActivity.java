@@ -518,8 +518,12 @@ public class KioskActivity extends Activity {
 
         applyDeviceTuning();
 
-        // Floating home button overlay (back / long-press-home).
-        if (Settings.canDrawOverlays(this)) {
+        // Floating home button overlay (back / long-press-home). A tablet with real Home and Back
+        // keys (the bedroom Samsung, 2027-01-01) does not need it: /sdcard/kiosk-no-float turns it off.
+        boolean hardKeys = new java.io.File("/sdcard/kiosk-no-float").exists();
+        if (hardKeys) {
+            android.util.Log.i("greg-kiosk", "kiosk-no-float set: no floating home button");
+        } else if (Settings.canDrawOverlays(this)) {
             startForegroundService(new Intent(this, FloatingHomeService.class));
         } else {
             android.util.Log.w("greg-kiosk",
