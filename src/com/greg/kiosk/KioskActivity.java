@@ -320,6 +320,13 @@ public class KioskActivity extends Activity {
         }
 
 
+        /** "dwight" hands the tablet's Home key to its own launcher; "wall" takes it back. Device owner only. */
+        @JavascriptInterface
+        public boolean homeMode(String who) { return HomeSwitch.set(KioskActivity.this, who); }
+
+        @JavascriptInterface
+        public String homeModeNow() { return HomeSwitch.owner(KioskActivity.this) && HomeSwitch.launcher(KioskActivity.this) != null ? HomeSwitch.mode(KioskActivity.this) : ""; }
+
         @JavascriptInterface
         public boolean adminExit(String pin) {
             if (!"4281".equals(pin)) return false;
@@ -479,9 +486,16 @@ public class KioskActivity extends Activity {
         return sb.toString();
     }
 
+    /** Greg's icon tapped on Dwight's launcher: the wall takes the Home key back. */
+    private void backToWallFromLauncher(Intent intent) {
+        if (intent != null && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && "dwight".equals(HomeSwitch.mode(this)))
+            HomeSwitch.set(this, "wall");
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        backToWallFromLauncher(getIntent());
         instance = this;
 
         android.util.Log.i("greg-kiosk", "onCreate " + DeviceProfile.describe(this));
@@ -660,6 +674,7 @@ public class KioskActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent == null) return;
+        backToWallFromLauncher(intent);
 
         if (intent.getBooleanExtra(EXTRA_PAGE_HOME, false) && intent.getData() == null) {
             // The orb's long-press HOME from another app: back to the page's home screen.
